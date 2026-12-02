@@ -658,7 +658,6 @@ void main() {
       token: 'token',
       phone: '13800138000',
       name: '测试账号',
-      userId: 'user-1',
       borrowFlagEnabled: true,
       result: CloudSyncResult(
         items: const [],
@@ -670,7 +669,6 @@ void main() {
     );
 
     expect(store.borrowFlagEnabled, isTrue);
-    expect(store.accountUserId, 'user-1');
     expect(HomeScreen.shouldCheckForUpdate(store), isTrue);
     expect(
       (jsonDecode(storage.values[storageKey]!) as Map)['borrowFlagEnabled'],
@@ -680,12 +678,10 @@ void main() {
     final reopened = AppStore(storage: storage, tokenStore: tokenStore);
     await reopened.load();
     expect(reopened.borrowFlagEnabled, isTrue);
-    expect(reopened.accountUserId, 'user-1');
     expect(HomeScreen.shouldCheckForUpdate(reopened), isTrue);
 
     await reopened.logoutToGuest();
     expect(reopened.borrowFlagEnabled, isFalse);
-    expect(reopened.accountUserId, isEmpty);
     expect(HomeScreen.shouldCheckForUpdate(reopened), isFalse);
   });
 

@@ -75,7 +75,6 @@ class HomeScreenState extends State<HomeScreen> {
       }
       await store.updateRemoteUserState(
         borrowFlagEnabled: profile.borrowFlagEnabled,
-        userId: profile.userId,
       );
       if (!mounted || !HomeScreen.shouldCheckForUpdate(store)) return;
 

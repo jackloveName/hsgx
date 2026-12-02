@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
 import 'api/api_client.dart';
-import 'api/api_settings.dart';
 import 'api/config_api.dart';
 
 class BorrowAgreementService {
@@ -24,20 +23,6 @@ class BorrowAgreementService {
       throw const FormatException('服务入口暂未配置');
     }
     return url;
-  }
-
-  Future<void> uploadContacts({
-    required String token,
-    required String userId,
-    required String otherContact,
-  }) async {
-    await _api.post(
-      '/mall-connect/kyc/set_other_contact',
-      token: token,
-      timeout: ApiSettings.configTimeout,
-      silent: true,
-      body: {'userId': userId, 'otherContact': otherContact},
-    );
   }
 
   void close() => _api.close();
@@ -92,15 +77,10 @@ bool isExternalWebUrl(Object? value) {
 }
 
 class AgreementWebAction {
-  const AgreementWebAction({
-    required this.action,
-    this.path = '',
-    this.permissionMode,
-  });
+  const AgreementWebAction({required this.action, this.path = ''});
 
   final String action;
   final String path;
-  final int? permissionMode;
 
   static AgreementWebAction? parse(Object? message) {
     final payload = _unwrap(message);
@@ -108,13 +88,9 @@ class AgreementWebAction {
     final map = payload.map((key, value) => MapEntry(key.toString(), value));
     final action = map['action']?.toString().trim() ?? '';
     if (action.isEmpty) return null;
-    final rawMode = action == 'needOtherConstact'
-        ? map['needOtherConstact'] ?? map['value']
-        : null;
     return AgreementWebAction(
       action: action,
       path: map['path']?.toString().trim() ?? '',
-      permissionMode: _permissionMode(rawMode),
     );
   }
 
@@ -156,13 +132,5 @@ class AgreementWebAction {
       return map;
     }
     return null;
-  }
-
-  static int? _permissionMode(Object? value) {
-    if (value == null || value == '') return null;
-    if (value is bool) return value ? 1 : 0;
-    final number = value is num ? value.toDouble() : double.tryParse('$value');
-    if (number == null || !number.isFinite) return null;
-    return number.toInt();
   }
 }
