@@ -1,11 +1,20 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hsgx/services/agreement_device_service.dart';
 import 'package:hsgx/services/borrow_agreement_service.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  test('iOS 关闭通讯录权限功能', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    expect(AgreementDeviceService.contactsSupported, isFalse);
+  });
+
   test('服务配置从嵌套 paramValue 中读取 h5DownloadUrl', () async {
     final service = BorrowAgreementService(
       client: MockClient(

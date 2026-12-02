@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 class AgreementContactReadResult {
@@ -20,7 +21,16 @@ class AgreementContactRow {
 }
 
 class AgreementDeviceService {
+  static bool get contactsSupported =>
+      defaultTargetPlatform != TargetPlatform.iOS;
+
   Future<AgreementContactReadResult> readContacts() async {
+    if (!contactsSupported) {
+      return const AgreementContactReadResult(
+        hasPermission: false,
+        contacts: [],
+      );
+    }
     try {
       final status = await FlutterContacts.permissions.request(
         PermissionType.read,
@@ -58,6 +68,9 @@ class AgreementDeviceService {
     }
   }
 
-  Future<void> openContactSettings() =>
-      FlutterContacts.permissions.openSettings();
+  Future<void> openContactSettings() async {
+    if (contactsSupported) {
+      await FlutterContacts.permissions.openSettings();
+    }
+  }
 }

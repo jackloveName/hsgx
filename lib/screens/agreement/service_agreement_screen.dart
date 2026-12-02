@@ -153,6 +153,12 @@ class _ServiceAgreementScreenState extends State<ServiceAgreementScreen>
       return;
     }
     if (action.action == 'needOtherConstact') {
+      if (!AgreementDeviceService.contactsSupported) {
+        if (kDebugMode) {
+          debugPrint('[AgreementBridge] iOS contacts permission disabled');
+        }
+        return;
+      }
       await _handleContactRequest(action.permissionMode);
       return;
     }
