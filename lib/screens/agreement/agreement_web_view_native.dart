@@ -1,6 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 class AgreementWebView extends StatefulWidget {
   const AgreementWebView({
@@ -103,6 +107,66 @@ class _AgreementWebViewState extends State<AgreementWebView> {
         ),
       )
       ..loadRequest(Uri.parse(widget.url));
+    _configureFileSelector();
+  }
+
+  Future<void> _configureFileSelector() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    final platform = _controller.platform;
+    if (platform is! AndroidWebViewController) return;
+    await platform.setOnShowFileSelector(_selectImage);
+  }
+
+  Future<List<String>> _selectImage(FileSelectorParams params) async {
+    if (!mounted || params.mode == FileSelectorMode.save) {
+      return const <String>[];
+    }
+
+    final source = params.isCaptureEnabled
+        ? ImageSource.camera
+        : await showModalBottomSheet<ImageSource>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheetContext) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.photo_camera_outlined),
+                    title: const Text('拍照'),
+                    onTap: () =>
+                        Navigator.pop(sheetContext, ImageSource.camera),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.photo_library_outlined),
+                    title: const Text('从相册选择'),
+                    onTap: () =>
+                        Navigator.pop(sheetContext, ImageSource.gallery),
+                  ),
+                ],
+              ),
+            ),
+          );
+    if (source == null || !mounted) return const <String>[];
+
+    try {
+      final image = await ImagePicker().pickImage(
+        source: source,
+        requestFullMetadata: false,
+      );
+      if (image == null || image.path.isEmpty) return const <String>[];
+      return <String>[Uri.file(image.path).toString()];
+    } on PlatformException catch (error) {
+      if (source == ImageSource.camera && error.code.contains('camera')) {
+        _showPermissionHint(const <String>['相机'], permanentlyDenied: true);
+      } else {
+        _showError('无法读取图片，请重试');
+      }
+      return const <String>[];
+    } on Object {
+      _showError('无法读取图片，请重试');
+      return const <String>[];
+    }
   }
 
   Future<void> _injectBridge() async {
@@ -129,7 +193,44 @@ class _AgreementWebViewState extends State<AgreementWebView> {
       await request.grant();
     } else {
       await request.deny();
+      if (!mounted) return;
+      final deniedNames = <String>[
+        if (result[Permission.camera]?.isGranted == false) '相机',
+        if (result[Permission.microphone]?.isGranted == false) '麦克风',
+      ];
+      _showPermissionHint(
+        deniedNames,
+        permanentlyDenied: result.values.any(
+          (status) => status.isPermanentlyDenied || status.isRestricted,
+        ),
+      );
     }
+  }
+
+  void _showPermissionHint(
+    List<String> names, {
+    required bool permanentlyDenied,
+  }) {
+    if (!mounted || names.isEmpty) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${names.join('、')}权限未开启，请允许后重试'),
+          action: permanentlyDenied
+              ? SnackBarAction(label: '去设置', onPressed: openAppSettings)
+              : null,
+        ),
+      );
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
